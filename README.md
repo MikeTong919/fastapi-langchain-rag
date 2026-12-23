@@ -1,5 +1,7 @@
 # Project Overview
 
+> **Credit:** This repository is a copy of [mazzasaverio/fastapi-langchain-rag](https://github.com/mazzasaverio/fastapi-langchain-rag). All credit for the original work goes to its authors and contributors.
+
 The goal of developing this repository is to create a scalable project based on RAG operations of a vector database (Postgres with pgvector), and to expose a question-answering system developed with LangChain and FastAPI on a Next.js frontend.
 
 The entire system will be deployed in a serverless manner, both on the backend (a Terraform submodule for setting up a cloud run with CloudSQL and Redis) and on the frontend (deployment via Vercel).
@@ -18,7 +20,8 @@ Refer to the following guide for adding and managing submodules:
 Navigate to the Terraform directory and initialize the configuration:
 
 ```bash
-cd terraform
+git submodule update --init
+cd terraform-gcp-cloud-run
 terraform init
 terraform apply
 ```
