@@ -25,6 +25,7 @@ async def create_extension():
         password=settings.DB_PASS,
         database=settings.DB_NAME,
         host=settings.DB_HOST,
+        port=settings.DB_PORT,
     )
     try:
         await conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
@@ -70,6 +71,7 @@ async def init_db() -> None:
         settings.DB_HOST,
         settings.DB_PORT,
     )
+    await create_extension()
     async with engine.begin() as conn:
         # Use run_sync to execute the create_all method in an asynchronous context
         await conn.run_sync(SQLModel.metadata.create_all)

@@ -27,7 +27,7 @@ from langchain.chains import create_history_aware_retriever, create_retrieval_ch
 from langchain.chains.combine_documents import create_stuff_documents_chain
 from pydantic import BaseModel
 from dotenv import load_dotenv
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 
 load_dotenv()
 router = APIRouter()
@@ -40,7 +40,16 @@ chat_config = config.get("CHAT_CONFIG", None)
 
 logger.info(f"Chat config: {chat_config}")
 
-chat_history = [AIMessage(content="Hello, I am a bot. How can I help you?")]
+GREETING = "Hello, I am a bot. How can I help you?"
+MAX_HISTORY_MESSAGES = 20
+
+# Conversation per user id, so one user never sees or influences another user's chat.
+# Kept in memory: it is lost on restart and not shared between worker processes.
+chat_histories: dict[int, list[BaseMessage]] = {}
+
+
+def get_chat_history(user_id: int) -> list[BaseMessage]:
+    return chat_histories.setdefault(user_id, [AIMessage(content=GREETING)])
 
 
 def get_context_retriever_chain(vector_store):
@@ -86,11 +95,11 @@ def get_conversational_rag_chain(retriever_chain):
 
 
 @router.post("/chat")
-async def chat_action(
+def chat_action(
     request: ChatBody,
     current_user: User = Depends(get_current_user),
 ):
-    global chat_history
+    chat_history = get_chat_history(current_user.id)
 
     embeddings = OpenAIEmbeddings()
 
@@ -107,16 +116,15 @@ async def chat_action(
     retriever_chain = get_context_retriever_chain(store)
     conversation_rag_chain = get_conversational_rag_chain(retriever_chain)
 
-    logger.info(f"User message: {user_message.content}")
-    logger.info(f"Chat history: {chat_history}")
     response = conversation_rag_chain.invoke(
-        {"chat_history": chat_history, "input": user_message}
+        {"chat_history": list(chat_history), "input": request.message}
     )
 
     chat_history.append(user_message)
 
     ai_message = AIMessage(content=response["answer"])
     chat_history.append(ai_message)
+    del chat_history[:-MAX_HISTORY_MESSAGES]
 
     return {"data": response["answer"]}
 

@@ -80,8 +80,6 @@ class PDFExtractionPipeline:
             password=DATABASE_PASSWORD,
         )
 
-        logger.debug(f"Connection string: {self.connection_str}")
-
     def run(self, collection_name: str):
         logger.info(f"Running extraction pipeline for collection: {collection_name}")
 
@@ -100,8 +98,8 @@ class PDFExtractionPipeline:
         logger.info(f"Loaded {len(text_documents)} documents")
 
         text_splitter = TokenTextSplitter(
-            chunk_size=2200,
-            chunk_overlap=100,
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
         )
 
         texts = text_splitter.split_documents(text_documents)
